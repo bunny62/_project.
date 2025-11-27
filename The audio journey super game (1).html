@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rail Sonic Express - The Driver's Journey</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            overscroll-behavior: none;
+            user-select: none;
+        }
+        h1 { color: #f1c40f; }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #34495e;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        select, input, button {
+            width: 90%;
+            padding: 15px;
+            margin: 10px 0;
+            font-size: 18px;
+            border-radius: 5px;
+            border: none;
+            box-sizing: border-box;
+            font-weight: bold;
+        }
+        button {
+            cursor: pointer;
+            color: white;
+            transition: transform 0.1s ease;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        button:disabled {
+            background-color: #95a5a6 !important;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* Button Colors */
+        .btn-start { background-color: #27ae60; }
+        .btn-check-sounds { background-color: #1abc9c; }
+        .btn-go { background-color: #0984e3; } 
+        .btn-throttle-up { background-color: #2980b9; }
+        .btn-throttle-down { background-color: #5d9acf; }
+        .btn-brake-up { background-color: #c0392b; }
+        .btn-brake-down { background-color: #e74c4c; } 
+        .btn-horn { background-color: #f39c12; color: black; }
+        
+        /* Music Controls */
+        .btn-music-play { background-color: #e67e22; }
+        .btn-music-stop { background-color: #d35400; }
+        .btn-jump { background-color: #3498db; padding: 8px; font-size: 16px; margin: 5px 0;}
+        .btn-vol { background-color: #8e44ad; width: 45%; padding: 10px; font-size: 16px; }
+
+        /* Train Specific Buttons */
+        .btn-train-notch-up { background-color: #2980b9; }
+        .btn-train-notch-down { background-color: #34495e; border: 2px solid #95a5a6;}
+        .btn-train-start { background-color: #8e44ad; }
+        .btn-train-brake { background-color: #c0392b; }
+        
+        /* Food Buttons */
+        .btn-food { background-color: #9b59b6; color: white; width: 100%; margin: 5px 0; }
+        .btn-eat { background-color: #2ecc71; width: 48%; }
+        .btn-inoff { background-color: #e74c3c; width: 48%; }
+
+        .status-box, .instruction-box {
+            background: #22313f;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            border: 2px solid #f1c40f;
+        }
+        .status-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .info-text { font-size: 20px; margin: 5px 0; }
+        .info-text.full-width { grid-column: 1 / -1; }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .sound-test-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        /* Music Section Styling */
+        .music-controls {
+            grid-column: 1 / -1;
+            margin-top: 10px;
+            padding: 10px;
+            background: #293a4a;
+            border-radius: 5px;
+            border: 1px solid #7f8c8d;
+        }
+        .music-controls h4 { margin: 0 0 10px 0; color: #f39c12; }
+        /* ... (Rest of music-controls styling remains the same) ... */
+        
+        .hidden { display: none; }
+        
+        .progress-container {
+            width: 90%;
+            margin: 20px auto 10px;
+            background-color: #555;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #f1c40f;
+        }
+        .progress-bar {
+            height: 25px;
+            width: 0%;
+            background-color: #2ecc71;
+            text-align: center;
+            line-height: 25px;
+            color: white;
+            font-weight: bold;
+            transition: width 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="mainTitle">🚂 Rail Sonic Express</h1>
+
+    <div id="languageScreen">
+        <h3>🌐 Select Language / భాషను ఎంచుకోండి</h3>
+        <select id="langSelect" onchange="handleLanguageSelect()">
+            <option value="">-- Choose Language --</option>
+            <option value="en">English</option>
+            <option value="te">తెలుగు</option>
+        </select>
+        
+        <div id="waitingScreen" class="hidden">
+            <h4 id="waitMessage" style="color: #3498db;"></h4>
+            <div class="progress-container">
+                <div id="progressBar" class="progress-bar">0%</div>
+            </div>
+            <p id="loadingStatus" style="font-weight: bold; margin-top: 10px;">🔊 Sounds Loading...</p>
+        </div>
+    </div>
+
+    <div id="initialScreen" class="hidden">
+        <div class="instruction-box">
+            <h3>గేమ్ సూచనలు / Game Instructions</h3>
+            <p id="instructionText" style="text-align: left; font-size: 14px;"></p>
+        </div>
+        <button class="btn-check-sounds" onclick="toggleSoundChecks()">🎧 Check Sounds</button>
+        <button class="btn-start hidden" onclick="startCarJourney()" id="btnStartJourney" disabled>Start Car Journey</button>
+    </div>
+    
+    <div id="soundCheckSection" class="instruction-box hidden">
+        <h4>🔊 Sound Test Center</h4>
+        <div class="sound-test-grid">
+            <button onclick="playSoundTest('carStartupAndRunningSound')">1. Car Startup/Running</button>
+            <button onclick="playSoundTest('carracing')">2. Car Speed Up</button>
+            <button onclick="playSoundTest('car break')">3. Car Brake</button>
+            <button onclick="playSoundTest('trafficNoise')">4. Traffic Noise</button>
+            <button onclick="playSoundTest('railwayGateSiren')">5. Gate Siren</button>
+            <button onclick="playSoundTest('trainstartupandrunningsound')">6. Train Running (Loop)</button>
+            <button onclick="playSoundTest('railwayStationAmbience')">7. Station Ambience</button> 
+            <button onclick="playSoundTest('trainBrakeSound')">8. Train Brake</button> 
+            <button onclick="playSoundTest('trainHorn')">9. Train Horn</button> 
+            <button onclick="playSoundTest('trainEngineStart')">10. Train Engine Start</button> 
+            <button onclick="playSoundTest('enjoymentSong')">11. Song</button> 
+            <button onclick="playSoundTest('surpriseFoodSound')">12. Surprise Food</button> 
+            <button onclick="playSoundTest('soySticksSound')">13. Soy Sticks Item</button> 
+            <button onclick="playSoundTest('crunchyChewing')">14. Crunching Eat</button> 
+            <button onclick="playSoundTest('iceCreamBellSound')">15. Ice Cream Item</button> 
+            <button onclick="playSoundTest('nyamNyamSound')">16. Nyam Nyam (Ice Cream Eat)</button> 
+            <button onclick="playSoundTest('friedChickenSound')">17. Fried Chicken Item</button> 
+            <button onclick="playSoundTest('chickenEating')">18. Chicken Eating</button> 
+            <button onclick="playSoundTest('biryaniSound')">19. Biryani Item</button> 
+            <button onclick="playSoundTest('biryaniEating')">20. Biryani Eating</button> 
+            <button onclick="playSoundTest('drinkSound')">21. Drink Item/Drinking</button> 
+            <button onclick="playSoundTest('ohNoSound')">22. In-Off Sound</button> 
+        </div>
+        <button class="btn-go" onclick="toggleSoundChecks(true)">Close Check Sounds</button>
+    </div>
+
+    <div id="carJourneyScreen" class="hidden">
+        <h3 id="carStatusHeader">Destination: Main Railway Station</h3>
+        
+        <div class="status-box">
+            <p class="info-text full-width">Status: <span id="displayCarStatus">Ready to start.</span></p>
+            <p class="info-text full-width">Next Checkpoint: <span id="displayNextGate">Gate 1 at 5.0 km</span></p>
+            
+            <p class="info-text">Speed: <span id="displaySpeed">0</span> km/h</p>
+            <p class="info-text">Distance Left: <span id="displayDistance">20.0</span> km</p>
+            
+            <p class="info-text">Throttle: <span id="displayThrottle">0</span>/5</p>
+            <p class="info-text">Brake: <span id="displayBrake">0</span>/5</p>
+        </div>
+
+        <div class="controls-grid">
+            <div class="control-group">
+                <h4>Car Throttle</h4>
+                <button class="btn-throttle-up" onclick="setThrottle(1)">⏫ Increase Speed (+)</button>
+                <button class="btn-throttle-down" onclick="setThrottle(-1)">⏬ Decrease Speed (-)</button>
+            </div>
+            
+            <div class="control-group">
+                <h4>Car Brake</h4>
+                <button class="btn-brake-up" onclick="setBrake(1)">🛑 Brake (Click Once at Gate)</button>
+                <button class="btn-brake-down" onclick="setBrake(-1)">⏬ Release Brake (-)</button>
+            </div>
+            
+            <div class="music-controls">
+                <h4 id="musicHeaderCar">🎵 Play Song for Enjoyment</h4>
+                
+                <div class="volume-grid">
+                    <button class="btn-vol" onclick="setMusicVolume(-0.1)">🔉 Vol -</button>
+                    <span id="volDisplayCar" style="color: #f1c40f;">100%</span>
+                    <button class="btn-vol" onclick="setMusicVolume(0.1)">🔊 Vol +</button>
+                </div>
+
+                <button class="btn-music-play" onclick="playEnjoymentSong()" id="btnPlaySongCar">
+                    Play Song for Enjoyment
+                </button>
+                <button class="btn-music-stop hidden" onclick="stopEnjoymentSong()" id="btnStopSongCar">
+                    Stop Song
+                </button>
+                
+                <div id="songJumpControlsCar" class="jump-grid hidden">
+                    <button class="btn-jump" onclick="jumpSong(-1)">⏮️ Rewind</button>
+                    <select id="jumpIntervalCar" title="Select Jump Interval">
+                        <option value="10">10 Secs</option>
+                        <option value="30">30 Secs</option>
+                        <option value="60">1 Min</option>
+                    </select>
+                    <button class="btn-jump" onclick="jumpSong(1)">⏭️ Forward</button>
+                </div>
+            </div>
+            
+            <button class="btn-horn" style="grid-column: 1 / -1;" onclick="honkHorn()">📢 Horn</button>
+
+        </div>
+
+        <button class="btn-go hidden" onclick="continueCarJourney()" id="btnContinueCar">Continue Journey</button>
+    </div>
+
+    <div id="trainMenuScreen" class="hidden">
+        <h3>🚂 Select Express Train & Route</h3>
+        
+        <label for="trainSelect">Choose Train (Express):</label>
+        <select id="trainSelect">
+            <option value="Vande Bharat Express">Vande Bharat Express</option>
+            <option value="Godavari Express">Godavari Express</option>
+            <option value="Coromandel Express">Coromandel Express</option>
+            <option value="WAG9">WAG-9 Electric (Goods)</option>
+        </select>
+
+        <label for="routeSelect">Choose Route:</label>
+        <select id="routeSelect">
+            <option value="Hyderabad-Vijayawada">Hyderabad - Vijayawada (5 Stations)</option>
+        </select>
+
+        <button class="btn-start" onclick="prepareTrainJourney()">Start Train Journey</button>
+    </div>
+    
+    <div id="trainDrivingScreen" class="hidden">
+        <h3 style="color:#f39c12">🚆 Loco Pilot Cabin</h3>
+        <div class="status-box">
+            <p class="info-text full-width">Next Station: <span id="trainNextStation" style="color:#e67e22">Nalgonda</span></p>
+            <p class="info-text full-width">Distance Left: <span id="trainDistanceLeft" style="color:#e74c4c">0.0</span> km</p>
+            <p class="info-text full-width">Status: <span id="trainStatusMsg" style="color:#2ecc71">Engine Off</span></p>
+            <p class="info-text">Speed: <span id="trainSpeedDisplay">0</span> kmph</p>
+            <p class="info-text">Throttle Notch: <span id="trainNotchDisplay">0</span>/8</p>
+            <p class="info-text full-width">Distance Covered: <span id="trainDistDisplay">0</span> km</p>
+        </div>
+
+        <div class="controls-grid">
+            
+            <button class="btn-train-start" id="btnTrainEngine" style="grid-column: 1/-1" onclick="toggleTrainEngine()">🔑 Start Engine (Wait for Ambience)</button>
+            
+            <div class="control-group">
+                <h4>Throttle Control</h4>
+                <button class="btn-train-notch-up" id="btnNotchUp" onclick="setTrainThrottle(1)" disabled>⏫ Increase Notch</button>
+                <button class="btn-train-notch-down" id="btnNotchDown" onclick="setTrainThrottle(-1)" disabled>⏬ Decrease Notch</button>
+            </div>
+
+            <div class="control-group">
+                <h4>Brake Control</h4>
+                <button class="btn-train-brake" id="btnTrainBrake" onclick="applyTrainBrake()" disabled>🛑 STOP / BRAKE</button>
+            </div>
+            
+            <div id="foodDeliveryPanel" class="music-controls hidden" style="border-color: #f39c12;">
+                <h4 id="foodPanelHeader" style="color: #2ecc71;">🍕 Food Delivery!</h4>
+                <p id="foodStatusMsg" style="font-size: 14px; margin-bottom: 10px;">Select an item:</p>
+
+                <div id="foodItemsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px;">
+                    </div>
+                
+                <div id="foodActionControls" style="display: flex; justify-content: space-between;" class="hidden">
+                    <button class="btn-eat" id="btnEatFood" onclick="eatSelectedFood()" disabled>Eat Selected</button>
+                    <button class="btn-inoff" id="btnInOffFood" onclick="inOffFood()">In-Off (ఇక చాలు)</button>
+                </div>
+            </div>
+
+            <div class="music-controls">
+                <h4 id="musicHeaderTrain">🎵 Train Entertainment System</h4>
+                
+                <div class="volume-grid">
+                    <button class="btn-vol" onclick="setMusicVolume(-0.1)">🔉 Vol -</button>
+                    <span id="volDisplayTrain" style="color: #f1c40f;">100%</span>
+                    <button class="btn-vol" onclick="setMusicVolume(0.1)">🔊 Vol +</button>
+                </div>
+
+                <button class="btn-music-play" onclick="playEnjoymentSong()" id="btnPlaySongTrain">
+                    Play Song for Enjoyment
+                </button>
+                <button class="btn-music-stop hidden" onclick="stopEnjoymentSong()" id="btnStopSongTrain">
+                    Stop Song
+                </button>
+                
+                <div id="songJumpControlsTrain" class="jump-grid hidden">
+                    <button class="btn-jump" onclick="jumpSong(-1)">⏮️ Rewind</button>
+                    <select id="jumpIntervalTrain" title="Select Jump Interval">
+                        <option value="10">10 Secs</option>
+                        <option value="30">30 Secs</option>
+                        <option value="60">1 Min</option>
+                    </select>
+                    <button class="btn-jump" onclick="jumpSong(1)">⏭️ Forward</button>
+                </div>
+            </div>
+            
+            <button class="btn-horn" style="grid-column: 1 / -1;" id="btnTrainHorn" disabled
+                ontouchstart="startTrainHorn()" ontouchend="stopTrainHorn()" 
+                onmousedown="startTrainHorn()" onmouseup="stopTrainHorn()">
+                📢 LONG HORN (Press & Hold)
+            </button>
+            
+        </div>
+    </div>
+    
+    <div id="victoryScreen" class="hidden">
+        <div class="instruction-box">
+            <h2 style="color: #2ecc71;">🎉 Congratulations! / అభినందనలు! 🎉</h2>
+            <p id="victoryText" class="info-text">You have successfully reached Vijayawada Station.</p>
+            <button class="btn-go" onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+    
+</div>
+
+<script>
+    // --- 🔊 UPDATED AUDIO URLS ---
+    const SFX_URLS = {
+        carracing: 'https://www.dl.dropboxusercontent.com/scl/fi/v1iokpmcp3lohktpzrlue/Car-racing.mp3?rlkey=q9w6wlgjakzy8kac3sgecj4ak&st=z9cqlk1a',
+        horn: 'https://www.dl.dropboxusercontent.com/scl/fi/m1jle89o0o3q0rbbz8sb2/car-horn-6408.mp3?rlkey=1tr8wueuuxtul8ba7oq2kdut7&st=oo2njve0',
+        trainstartupandrunningsound: 'https://www.dl.dropboxusercontent.com/scl/fi/pu22bcdol726kh4k4lqk3/Running-Train-sound-effect-_-sfx-_bgm-_-for-videos_films-_copyrightfree-_creativecommons-MP3_160K.mp3?rlkey=3fjellr86qwzw2nu4sfqnd5qu&st=19jfkqzr',
+        'car break': 'https://www.dl.dropboxusercontent.com/scl/fi/2abc6o63yr3mnry2n3r8b/car-brake-324939.mp3?rlkey=0sgfobyu6w3cz3lqszlnocd6b&st=4rm43wqy',
+        railwayGateSiren: 'https://www.dl.dropboxusercontent.com/scl/fi/pe9qzurkjzmmv2rexob6l/Struggling-LC-Gate-Non-Stop-Siren-_-Waiting-People-at-Level-Crossing-MP3_160K-2.mp3?rlkey=h33kzmd0n9zqv23ara53rd7l1&st=fdd80gu4', 
+        railwayGateOpen: 'https://www.dl.dropboxusercontent.com/scl/fi/vaqiqfgdpo3z6ml5p/Rail-Gate-Opening-_-_-Railroad-Gate-Opening-Time-and-siren-sound-_-_shorts-_viral-MP3_160K.mp3?rlkey=j7lzbsr649j3nuo9fzxxyrp13&st=qt6ahivg',
+        railwayGateClose: 'https://www.dl.dropboxusercontent.com/scl/fi/mef97o0dowflktgez2kya/Railgate-Closing-Sound-Railway-Sound-_trainsounds-MP3_160K.mp3?rlkey=vesq2uy5iftsj2cokfzo0s1rk&st=mx0xaev5',
+        trafficNoise: 'https://www.dl.dropboxusercontent.com/scl/fi/urn20qs5ywem30hayb7pq/Traffic-Sound_-Indian-Traffic-Sound_-Traffic-noise_-vehicle-noise_-traffic-sound_-road-traffic-MP3_160K.mp3?rlkey=mwee1tt2mfygef1ej6ra9zqqu&st=6793fbpg',
+        carStartupAndRunningSound: 'https://www.dl.dropboxusercontent.com/scl/fi/uk4sh6tdjkmo3n2cu6hpp/car-engine-start-outside-72279.mp3?rlkey=8pjbxtvcmc37bkfqz0e50gvme&st=klg02cqh',
+        clickUISound: 'https://www.dl.dropboxusercontent.com/scl/fi/f712f2x4y89s1h3u4u8z3/button-click-sound-effect.mp3?rlkey=l52l4w0k1k5w9n6t9q3c3c7r3&st=l3u4v3y8',
+        carCrashSound: 'https://www.dl.dropboxusercontent.com/scl/fi/0xm8vbnbyvyb687xlnn0m/Car-crashing-sound.wav?rlkey=9fewwff5iawqasvs3rlh1fs2z&st=2esouqet', 
+        railwayStationAmbience: 'https://www.dl.dropboxusercontent.com/scl/fi/7icn947ajpbjdo3txr6pc/Railway-Station-Ambience-Sounds-In-India-_-Secunderabad-_-Down-Load-Free-Sound-Effects-MP3_160K.mp3?rlkey=igvxle2rs2x97ezbsc54a9h0m&st=5r698lq7', 
+        enjoymentSong: 'https://www.dl.dropboxusercontent.com/scl/fi/znxpmpz38zieokskfhbyg/Iddarammayilatho-Full-Songs-Jukebox-_-Allu-Arjun_-Amala-Paul_-Catherine-Tresa-MP3_160K.mp3?rlkey=dmvqpc23zpsi2yjmwyx6wxv8l&st=666w2fs5',
+        trainEngineStart: 'https://www.dl.dropboxusercontent.com/scl/fi/iswsb5o555xrwgqnhqf0b/1-MW-_1350-hp-locomotive-DC-electric-motor-spinning-up-at-full-power-MP3_160K.mp3?rlkey=4wvs8t8y0ufruxwrdhhh9a1rm&st=ho3mpaeb',
+        trainHorn: 'https://www.dl.dropboxusercontent.com/scl/fi/sey23irojbxp9vlftyatl/Continuous-Train-Horn-MP3_160K.mp3?rlkey=ronq9joka63m46yrebh8v726s&st=uoxt85ch',
+        trainBrakeSound: 'https://www.dl.dropboxusercontent.com/scl/fi/u5c5d0j0e1f7g2h3i4j5k/Air-Brake-Sound.mp3?rlkey=2x7y9z1w0v8u6t4s2q0p&st=kk3l0n2p',
+
+        // --- NEW FOOD SOUNDS ---
+        surpriseFoodSound: 'https://www.dl.dropboxusercontent.com/scl/fi/qdflqo85duoz1x4jwk1ga/surprise-sound-effect-HD-_soundcloud-_sound-_soundeffects-_sounds-_surprise-_hdstatus-MP3_160K.mp3?rlkey=nr0djza98byctaxyxhn7dlj7k&st=glnx71pw',
+        soySticksSound: 'https://www.dl.dropboxusercontent.com/scl/fi/h8lg629t3pcrllz6z4i0v/soy-sticks-_-soya-snack-_-dropping-sounds-_-soothing-sounds-_-relaxing-sounds-_short-_JIchannel-MP3_160K.mp3?rlkey=yzdfacuncc0v9a8p1o06vt5ar&st=xwdqbten',
+        crunchyChewing: 'https://www.dl.dropboxusercontent.com/scl/fi/o4gbgmizqv2rszfn488zr/crunchy-chewing-sound-effect-MP3_160K.mp3?rlkey=q5r0d7m26x2laysbaofdz6cdz&st=orzbrghm',
+        iceCreamBellSound: 'https://www.dl.dropboxusercontent.com/scl/fi/dknlw8cm4v2dkjewq2972/Ice-cream-Bell-sound-MP3_160K.mp3?rlkey=xgl1zvumyzt46qb6in0bauqan&st=mnohvhlv',
+        nyamNyamSound: 'https://www.dl.dropboxusercontent.com/scl/fi/h5h8f5f8s5r3g3q3k2y1z/Nyam-Nyam-Sound.mp3?rlkey=4t9w2r7p0o5i1u6t8s3v&st=l1k0m9q2', // Placeholder for Nyam Nyam (you mentioned it plays when eating ice cream and with all others)
+        friedChickenSound: 'https://www.dl.dropboxusercontent.com/scl/fi/s91istpa0cwna2s14lp5b/Frying-Chicken-Sound-Effect-MP3_160K.mp3?rlkey=fn236ufm8stt50d6394mqhr2v&st=6q099gai',
+        chickenEating: 'https://www.dl.dropboxusercontent.com/scl/fi/hg0fgdim4hfcqjr1755ru/Eating-Chicken-Kabab-ASMR-_chickenkabab-_asmr-_asmreating-_foodbitesindia-MP3_160K.mp3?rlkey=x42ewhyk2340cb59vgzr46xy5&st=g2t2jv6t',
+        biryaniSound: 'https://www.dl.dropboxusercontent.com/scl/fi/zs5b8kh72l3fxt2mame6e/Briyani-sound-_-tok-tok-_-Only-briyani-MP3_160K.mp3?rlkey=6ckpnwex28imwxtksuj1pxsdr&st=rtc03tnc',
+        biryaniEating: 'https://www.dl.dropboxusercontent.com/scl/fi/9ml07af8w5du7iiljoa5d/ASMR-Eating-delicious-food-Sound-Effect-MP3_160K.mp3?rlkey=ltvgsjr4cokqcghpftf8wz6r9&st=ysn1j5yy',
+        drinkSound: 'https://www.dl.dropboxusercontent.com/scl/fi/czvrl9wt93o6j2wnudcs7/Bubbly-Drinking-Water-Bottle-Sound-Effect-MP3_160K.mp3?rlkey=pq4mkia2stkmdhhqwngh0lf6m&st=wf6m0qrs',
+        ohNoSound: 'https://www.dl.dropboxusercontent.com/scl/fi/antuojpupq769ou9khqwc/oh-no-funny-sound-effect-no-edit-direct-use-MP3_160K.mp3?rlkey=ri7ajm8y4waq5b0sugss3axqf&st=tyve8w58', // Placeholder for "Oh No" sound for In-Off button.
+
+    };
+    
+    // --- FOOD ITEM CONFIGURATION ---
+    const FOOD_ITEMS = [
+        { id: 'soySticks', name: 'Soys Sticks', sound: 'soySticksSound', eatSound: 'crunchyChewing' },
+        { id: 'iceCream', name: 'Ice Cream', sound: 'iceCreamBellSound', eatSound: 'nyamNyamSound', isSpecial: true },
+        { id: 'friedChicken', name: 'Fried Chicken', sound: 'friedChickenSound', eatSound: 'chickenEating' },
+        { id: 'biryani', name: 'Biryani', sound: 'biryaniSound', eatSound: 'biryaniEating' },
+        { id: 'drink', name: 'Drink (Special)', sound: 'drinkSound', eatSound: 'drinkSound' }
+    ];
+
+    // --- AUDIO STATE ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const audioBuffers = {}; 
+    let isAudioLoaded = false;
+    
+    // Audio Nodes
+    let carRunningNode = null;
+    let carRacingSoundNode = null;
+    let trafficNoiseNode = null; 
+    let trafficGainNode = null; 
+    let brakeSoundNode = null;
+    let trackSoundNode = null; 
+    let trackPannerNode = null; 
+    let stationAmbienceNode = null;
+    
+    // Music Logic
+    let enjoymentSongNode = null; 
+    let musicGainNode = null; 
+    let musicVolume = 1.0; 
+    
+    let sirenNode = null; 
+    let trainRunningNode = null;
+    let trainHornNode = null;
+    
+    let selectedFoodItem = null;
+    let foodAvailable = false;
+    
+    let songOffset = 0; 
+    let songStartTime = 0; 
+
+    let isCarRunningSoundPlaying = false; 
+    let isCarRacingSoundPlaying = false;
+    let isTrafficNoisePlaying = false; 
+    let isSirenPlaying = false;
+    let isTrainHornPlaying = false;
+
+    // --- GAME STATE ---
+    const CAR_JOURNEY_TOTAL_DISTANCE = 20.0;
+    const GATE_LOCATIONS = [ 5.0, 12.0, 18.0 ]; 
+    let currentLang = 'en'; 
+    let remainingCarDistance = CAR_JOURNEY_TOTAL_DISTANCE;
+    let gatesPassed = 0;
+    let speed = 0;
+    let maxSpeed = 100; 
+    let gameTimer;
+    let isGameRunning = false;
+    let throttleNotch = 0;
+    let brakeNotch = 0;
+    const MAX_NOTCH = 5;
+    let isAwaitingBrakeInput = false;
+    let timeSinceStart = 0; 
+    let trafficTimer; 
+    let crashTimeout = null;
+    let decelerationTimer = null;
+    
+    // --- TRAIN GAME STATE ---
+    let trainSpeed = 0;
+    let trainTargetSpeed = 0;
+    let trainDistanceCovered = 0;
+    let trainStationIdx = 0;
+    let trainTimer = null;
+    let isTrainEngineOn = false;
+    let isTrainReadyToMove = false; 
+    let isTrainBraking = false;
+    let trainNotch = 0;
+    const MAX_TRAIN_NOTCH = 8;
+    // MODIFICATION 2A: Set MAX_TRAIN_SPEED to allow 100km journey in ~5 minutes (1200 kmph avg).
+    const MAX_TRAIN_SPEED = 1200; 
+    const FOOD_DELIVERY_DISTANCE = 10.0; // Food arrives 10 km before a station
+    let foodCheckDistance = 0;
+
+    
+    const TRAIN_STATIONS = [
+        { name: "Hyderabad (Start)", dist: 0 },
+        { name: "Nalgonda (NLDA)", dist: 100 },
+        { name: "Miryalaguda (MRGA)", dist: 140 },
+        { name: "Piduguralla (PGRL)", dist: 180 },
+        { name: "Guntur (GNT)", dist: 220 },
+        { name: "Vijayawada (BZA)", dist: 260 }
+    ];
+    
+    const PHYSICS_TICK = 0.5; // Increased tick rate for train physics
+    const ACCELERATION_RATE = 2.5; // Kept as original, but speed ramp is modified below
+    const FRICTION_RATE = 1.0;
+    const BRAKE_EFFECT = 1.5;
+    
+    let lastSpokenPercent = 0; 
+    const TTS_STEPS = [5, 10, 25, 50, 75, 90, 95];
+
+    // --- TTS & HELPERS ---
+    const INSTRUCTIONS = {
+        en: {
+            // ... (Existing English messages) ...
+            title: "Welcome to the Rail Sonic Express!",
+            text: `Instructions: Drive car to station (3 Gates), then drive train to Vijayawada (5 Stations).`,
+            welcome_speak: "Welcome to the Rail Sonic Express. Please review the instructions and check the sounds before starting the journey.",
+            lang_code: 'en-US',
+            music_play_msg: "Your song boxes are turned on. Music starting now.",
+            music_play_btn: "Play Song for Enjoyment",
+            music_stop_btn: "Stop Song",
+            rewind_btn: "⏮️ Rewind",
+            forward_btn: "⏭️ Forward",
+            music_header: "Enjoyment Song Controls",
+            wait_message: "Please Wait. Sounds Loading:",
+            loaded_message: "Sounds have successfully loaded. Ready to start.",
+            train_welcome: "Loco Pilot Cabin Loaded. Start Engine.",
+            train_start: "Engine Starting... Please wait until startup completes.",
+            train_ready: "Engine Startup Complete. Station Ambience Active. Increase Notch to move.",
+            train_approach: "Station Approaching! Apply Brake.",
+            train_stop: "Train Stopped. Waiting for signal.",
+            train_go: "Signal Green. Proceed to next station.",
+            victory: "Congratulations! You reached Vijayawada.",
+            
+            // New Food Messages
+            food_surprise: "Hey surprise! Your food is waiting. Please select the items and enjoy your meal.",
+            food_select: "Selected item is %s. Click Eat or In-Off.",
+            food_eating: "Enjoying the delicious food!",
+            food_inoff: "Oh no! In-Off button clicked. Discarding the food.",
+        },
+        te: {
+            // ... (Existing Telugu messages) ...
+            title: "రైల్ సోనిక్ ఎక్స్‌ప్రెస్‌కు స్వాగతం!",
+            text: `గేమ్ సూచనలు: స్టేషన్‌కు కారు నడపండి, ఆపై విజయవాడకు రైలు నడపండి.`,
+            welcome_speak: "రైల్ సోనిక్ ఎక్స్‌ప్రెస్ కు స్వాగతం.",
+            lang_code: 'te-IN',
+            music_play_msg: "మీ ఆనందం కోసం పాట మొదలవుతోంది.",
+            music_play_btn: "మీ ఆనందం కోసం పాట ప్లే చేయండి",
+            music_stop_btn: "పాటను ఆపండి",
+            rewind_btn: "⏮️ రివైండ్",
+            forward_btn: "⏭️ ఫార్వర్డ్",
+            music_header: "ఆనందం కోసం పాట కంట్రోల్స్",
+            wait_message: "దయచేసి వేచి ఉండండి. సౌండ్స్ లోడ్ అవుతున్నాయి:",
+            loaded_message: "సౌండ్స్ విజయవంతంగా లోడ్ అయ్యాయి. ప్రారంభించడానికి సిద్ధంగా ఉంది.",
+            train_welcome: "లోకో పైలట్ క్యాబిన్‌కు స్వాగతం. ఇంజిన్ స్టార్ట్ చేయండి.",
+            train_start: "ఇంజిన్ స్టార్ట్ అవుతోంది... దయచేసి వేచి ఉండండి.",
+            train_ready: "ఇంజిన్ స్టార్ట్ అయ్యింది. ఇప్పుడు స్టేషన్ ఆంబియన్స్ వినబడుతోంది. ముందుకు వెళ్లడానికి నాచ్ పెంచండి.",
+            train_approach: "స్టేషన్ వస్తోంది! బ్రేక్ వేయండి.",
+            train_stop: "రైలు ఆగింది. సిగ్నల్ కోసం వేచి ఉండండి.",
+            train_go: "సిగ్నల్ వచ్చింది. బయలుదేరండి.",
+            victory: "అభినందనలు! విజయవాడ చేరుకున్నారు.",
+
+            // New Food Messages
+            food_surprise: "హే సర్ప్రైజ్! మీ ఫుడ్ మీ కోసం ఎదురుచూస్తుంది, దయచేసి దాన్ని భుజించండి. ఐటమ్స్ చూసుకుని మీకు నచ్చిన ఐటమ్ క్లిక్ చేయండి.",
+            food_select: "మీరు %s ను ఎంచుకున్నారు. ఈట్ లేదా ఇనఫ్ నొక్కండి.",
+            food_eating: "రుచికరమైన ఫుడ్ తింటున్నారు!",
+            food_inoff: "ఓ నో! ఇనఫ్ బటన్ నొక్కారు. ఫుడ్ తీసివేయబడింది.",
+        }
+    };
+    
+    function speak(text, langCode = currentLang) { 
+        const lang = INSTRUCTIONS[langCode]?.lang_code || 'en-US';
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            let utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang; 
+            utterance.rate = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+    
+    // ... (handleLanguageSelect, loadInstructions, playSound, playSoundTest, stopAllSounds functions remain the same) ...
+    function handleLanguageSelect() {
+        const langSelector = document.getElementById('langSelect');
+        const selectedLang = langSelector.value;
+        if (!selectedLang) return; 
+
+        currentLang = selectedLang;
+        const data = INSTRUCTIONS[currentLang];
+
+        document.getElementById('waitingScreen').classList.remove('hidden');
+        document.getElementById('waitMessage').textContent = data.wait_message;
+        
+        if (isAudioLoaded) {
+            loadInstructions();
+        } else {
+            document.getElementById('loadingStatus').textContent = `${data.wait_message} (0%)`;
+        }
+    }
+
+    function loadInstructions() {
+        const startButton = document.getElementById('btnStartJourney');
+        const musicData = INSTRUCTIONS[currentLang];
+        const data = INSTRUCTIONS[currentLang];
+
+        if (currentLang && isAudioLoaded) {
+            document.getElementById('languageScreen').classList.add('hidden');
+            document.getElementById('waitingScreen').classList.add('hidden');
+            document.getElementById('initialScreen').classList.remove('hidden');
+            startButton.classList.remove('hidden');
+
+            document.getElementById('mainTitle').textContent = data.title;
+            document.getElementById('instructionText').innerHTML = data.text;
+            
+            // Update Text in both music panels
+            const updateMusicPanel = (suffix) => {
+                 document.getElementById('musicHeader' + suffix).textContent = musicData.music_header;
+                 document.getElementById('btnPlaySong' + suffix).textContent = musicData.music_play_btn;
+                 document.getElementById('btnStopSong' + suffix).textContent = musicData.music_stop_btn;
+                 document.querySelector(`#songJumpControls${suffix} button:first-child`).textContent = musicData.rewind_btn;
+                 document.querySelector(`#songJumpControls${suffix} button:last-child`).textContent = musicData.forward_btn;
+            };
+            
+            updateMusicPanel('Car');
+            updateMusicPanel('Train');
+
+            speak(data.welcome_speak, currentLang);
+            startButton.disabled = false;
+        }
+    }
+    
+    // --- 🔊 CORE AUDIO FUNCTION ---
+    function playSound(key, loop = false, volume = 1.0, rate = 1.0, offset = 0) {
+        if (!isAudioLoaded || !audioBuffers[key]) {
+            return null;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const source = audioCtx.createBufferSource();
+        source.buffer = audioBuffers[key]; 
+        source.loop = loop;
+        source.playbackRate.value = rate;
+
+        const gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(volume, audioCtx.currentTime); 
+        
+        source.connect(gainNode).connect(audioCtx.destination);
+        source.start(0, offset); 
+        return source; 
+    }
+    
+    function playSoundTest(key) {
+        stopAllSounds(); 
+        if (audioBuffers[key]) {
+            // For test, normal play
+            playSound(key, false, 1.0); 
+        }
+    }
+    
+    function stopAllSounds() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        
+        stopCarRunningSound();
+        stopCarRacingSound();
+        stopTrafficNoise();
+        stopSirenSound(); 
+        
+        if (brakeSoundNode) { brakeSoundNode.stop(); brakeSoundNode.disconnect(); brakeSoundNode = null; }
+        if (trackSoundNode) { trackSoundNode.stop(); trackSoundNode.disconnect(); trackSoundNode = null; trackPannerNode = null; }
+        stopStationAmbience(); 
+        stopEnjoymentSong(); 
+        
+        // Train Stops
+        if (trainRunningNode) { trainRunningNode.stop(); trainRunningNode = null; }
+        if (trainHornNode) { trainHornNode.stop(); trainHornNode = null; }
+        
+        clearInterval(trafficTimer);
+        if (decelerationTimer) clearInterval(decelerationTimer);
+        if (crashTimeout) clearTimeout(crashTimeout);
+    }
+    
+    // ... (Car Audio, 3D Train Effect, Station Ambience, Music Controls functions remain the same) ...
+    function playCarRunningSound(volume = 1.0) {
+        if (!isAudioLoaded || isCarRunningSoundPlaying) return;
+        carRunningNode = playSound('carStartupAndRunningSound', true, volume);
+        isCarRunningSoundPlaying = true;
+    }
+    
+    function stopCarRunningSound() {
+        if (carRunningNode) { carRunningNode.stop(); carRunningNode.disconnect(); carRunningNode = null; }
+        isCarRunningSoundPlaying = false;
+    }
+
+    function playCarRacingSound(volume = 0.3) {
+        if (!isAudioLoaded || isCarRacingSoundPlaying) return;
+        carRacingSoundNode = playSound('carracing', true, volume);
+        isCarRacingSoundPlaying = true;
+        setCarRacingSpeed(speed);
+    }
+
+    function stopCarRacingSound() {
+        if (carRacingSoundNode) { carRacingSoundNode.stop(); carRacingSoundNode.disconnect(); carRacingSoundNode = null; }
+        isCarRacingSoundPlaying = false;
+    }
+
+    function setCarRacingSpeed(currentSpeed) {
+        if (carRacingSoundNode) {
+            const rate = 1.0 + (currentSpeed / maxSpeed) * 0.5;
+            carRacingSoundNode.playbackRate.setValueAtTime(rate, audioCtx.currentTime);
+        }
+    }
+    
+    function playTrafficNoise(volume = 0.5) {
+        if (!isAudioLoaded) return;
+        if (isTrafficNoisePlaying) { setTrafficVolume(volume, 0.1); return; }
+
+        trafficNoiseNode = audioCtx.createBufferSource();
+        trafficNoiseNode.buffer = audioBuffers.trafficNoise;
+        trafficNoiseNode.loop = true;
+
+        trafficGainNode = audioCtx.createGain();
+        trafficGainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+
+        trafficNoiseNode.connect(trafficGainNode).connect(audioCtx.destination);
+        trafficNoiseNode.start(0);
+        isTrafficNoisePlaying = true;
+    }
+
+    function stopTrafficNoise() {
+        if (trafficNoiseNode) {
+            trafficNoiseNode.stop(); trafficNoiseNode.disconnect();
+            trafficNoiseNode = null; trafficGainNode = null;
+        }
+        isTrafficNoisePlaying = false;
+    }
+
+    function setTrafficVolume(newVolume, duration = 1) {
+        if (trafficGainNode) {
+            trafficGainNode.gain.linearRampToValueAtTime(newVolume, audioCtx.currentTime + duration);
+        }
+    }
+
+    function playBrakeSound() {
+        if (!isAudioLoaded) return;
+        brakeSoundNode = playSound('car break', false, 1.0);
+    }
+
+    // --- 3D TRAIN EFFECT (Car Journey) ---
+    function start3DTrainSound(duration = 40) { 
+        if (!isAudioLoaded || !audioBuffers.trainstartupandrunningsound) return;
+        trackSoundNode = audioCtx.createBufferSource();
+        trackSoundNode.buffer = audioBuffers.trainstartupandrunningsound;
+        trackSoundNode.loop = true;
+
+        trackPannerNode = audioCtx.createStereoPanner();
+        trackPannerNode.pan.setValueAtTime(-1.0, audioCtx.currentTime); 
+
+        const gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(0.8, audioCtx.currentTime); 
+
+        trackSoundNode.connect(trackPannerNode).connect(gainNode).connect(audioCtx.destination);
+        trackSoundNode.start(0);
+        trackPannerNode.pan.linearRampToValueAtTime(1.0, audioCtx.currentTime + duration); 
+        
+        setTimeout(() => { stopTrainRunningSound(); }, duration * 1000); 
+    }
+
+    function stopTrainRunningSound() {
+        if (trackSoundNode) {
+            trackSoundNode.stop(); trackSoundNode.disconnect();
+            trackSoundNode = null; trackPannerNode = null;
+        }
+    }
+    
+    function playSirenSound() {
+        if (!isAudioLoaded || isSirenPlaying) return;
+        sirenNode = playSound('railwayGateSiren', true, 1.0); 
+        isSirenPlaying = true;
+    }
+
+    function stopSirenSound() {
+        if (sirenNode) { sirenNode.stop(); sirenNode.disconnect(); sirenNode = null; }
+        isSirenPlaying = false;
+    }
+
+    // --- STATION AMBIENCE ---
+    function playStationAmbience(volume = 0.6) {
+        if (!isAudioLoaded || stationAmbienceNode) return;
+        stationAmbienceNode = playSound('railwayStationAmbience', true, volume);
+    }
+    
+    function stopStationAmbience() {
+        if (stationAmbienceNode) {
+            stationAmbienceNode.stop(); stationAmbienceNode.disconnect(); stationAmbienceNode = null;
+        }
+    }
+
+    // --- 🎵 MUSIC CONTROLS (GainNode for Independent Volume) ---
+    function playEnjoymentSong() {
+        if (!isAudioLoaded || enjoymentSongNode) return;
+        
+        playSound('clickUISound', false, 0.5); 
+        
+        // Hide Play, Show Stop/Controls in BOTH screens
+        ['Car', 'Train'].forEach(suffix => {
+            document.getElementById('btnPlaySong' + suffix).classList.add('hidden');
+            document.getElementById('btnStopSong' + suffix).classList.remove('hidden');
+            document.getElementById('songJumpControls' + suffix).classList.remove('hidden');
+        });
+
+        if (audioBuffers.enjoymentSong && !enjoymentSongNode) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const source = audioCtx.createBufferSource();
+            source.buffer = audioBuffers.enjoymentSong;
+            source.loop = true;
+            
+            // Create dedicated gain node for music volume
+            musicGainNode = audioCtx.createGain();
+            musicGainNode.gain.setValueAtTime(musicVolume, audioCtx.currentTime);
+            
+            source.connect(musicGainNode).connect(audioCtx.destination);
+            source.start(0, songOffset);
+            
+            enjoymentSongNode = source;
+            songStartTime = audioCtx.currentTime; 
+            
+            const musicData = INSTRUCTIONS[currentLang];
+            speak(musicData.music_play_msg, currentLang);
+        }
+    }
+    
+    function stopEnjoymentSong() {
+        if (enjoymentSongNode) {
+            const playedDuration = audioCtx.currentTime - songStartTime;
+            if (audioBuffers.enjoymentSong) {
+                songOffset = (songOffset + playedDuration) % audioBuffers.enjoymentSong.duration;
+            }
+            
+            enjoymentSongNode.stop();
+            enjoymentSongNode.disconnect();
+            enjoymentSongNode = null;
+            if(musicGainNode) { musicGainNode.disconnect(); musicGainNode = null; }
+        }
+        playSound('clickUISound', false, 0.5); 
+        
+        ['Car', 'Train'].forEach(suffix => {
+            document.getElementById('btnPlaySong' + suffix).classList.remove('hidden');
+            document.getElementById('btnStopSong' + suffix).classList.add('hidden');
+            document.getElementById('songJumpControls' + suffix).classList.add('hidden');
+        });
+    }
+    
+    function jumpSong(direction) {
+        if (!enjoymentSongNode) return;
+        playSound('clickUISound', false, 0.5); 
+        
+        // Get interval from whichever screen is active (simplified: check car first)
+        let val = document.getElementById('jumpIntervalCar').value;
+        if (document.getElementById('trainDrivingScreen').classList.contains('hidden') === false) {
+            val = document.getElementById('jumpIntervalTrain').value;
+        }
+        const interval = parseInt(val); 
+        
+        const playedDuration = audioCtx.currentTime - songStartTime;
+        let currentPosition = (songOffset + playedDuration);
+        const duration = audioBuffers.enjoymentSong ? audioBuffers.enjoymentSong.duration : 0;
+        
+        if (duration > 0) {
+            currentPosition %= duration; 
+            let newOffset = currentPosition + (direction * interval);
+            if (newOffset < 0) newOffset = duration + newOffset;
+            else if (newOffset >= duration) newOffset -= duration;
+            songOffset = newOffset;
+        } else {
+             songOffset = 0; 
+        }
+        
+        // Restart at new offset
+        enjoymentSongNode.stop();
+        enjoymentSongNode.disconnect();
+        
+        const source = audioCtx.createBufferSource();
+        source.buffer = audioBuffers.enjoymentSong;
+        source.loop = true;
+        musicGainNode = audioCtx.createGain();
+        musicGainNode.gain.setValueAtTime(musicVolume, audioCtx.currentTime);
+        source.connect(musicGainNode).connect(audioCtx.destination);
+        source.start(0, songOffset);
+        
+        enjoymentSongNode = source;
+        songStartTime = audioCtx.currentTime; 
+    }
+
+    function setMusicVolume(change) {
+        playSound('clickUISound', false, 0.5);
+        musicVolume += change;
+        if (musicVolume > 1.0) musicVolume = 1.0;
+        if (musicVolume < 0.0) musicVolume = 0.0;
+        
+        // Update Gain Node instantly
+        if (musicGainNode) {
+            musicGainNode.gain.setValueAtTime(musicVolume, audioCtx.currentTime);
+        }
+        
+        // Update Displays
+        const txt = Math.round(musicVolume * 100) + "%";
+        document.getElementById('volDisplayCar').innerText = txt;
+        document.getElementById('volDisplayTrain').innerText = txt;
+    }
+
+    // ... (Car Physics & Logic functions remain the same) ...
+    function startDecelerationSequence() {
+        clearInterval(gameTimer);
+        isGameRunning = false;
+        if (crashTimeout) clearTimeout(crashTimeout);
+        playBrakeSound();
+        
+        document.getElementById('displayCarStatus').innerText = (currentLang === 'te' ? "బ్రేక్ వేయబడింది. కారు నెమ్మదిస్తోంది..." : "Brake applied. Slowing down...");
+        speak(currentLang === 'te' ? "బ్రేక్ వేశారు. కారు నెమ్మదిస్తోంది." : "Brake applied. Slowing down.");
+
+        decelerationTimer = setInterval(() => {
+            if (speed > 0) {
+                speed -= 1; 
+                if (speed < 0) speed = 0;
+                if (carRacingSoundNode) {
+                     carRacingSoundNode.playbackRate.value = 0.5 + (speed / maxSpeed) * 0.5;
+                }
+                updateCarDisplay();
+            } else {
+                speed = 0;
+                clearInterval(decelerationTimer);
+                stopCarRacingSound();
+                stopCarRunningSound(); 
+                handleGateEncounterSuccess(); 
+            }
+        }, 100); 
+    }
+    
+    function carJourneyLoop() {
+        if (!isGameRunning) return;
+        let acceleration = throttleNotch * ACCELERATION_RATE;
+        let effectiveBrake = brakeNotch * BRAKE_EFFECT;
+        if (throttleNotch === 0) acceleration -= FRICTION_RATE;
+        acceleration -= effectiveBrake;
+
+        speed += (acceleration * PHYSICS_TICK) * (3600 / 1000); 
+        speed = Math.max(0, Math.min(maxSpeed, speed));
+        const distanceDelta = (speed / 3600) * PHYSICS_TICK; 
+        remainingCarDistance -= distanceDelta;
+        
+        // Sound Logic
+        if (speed > 5) {
+            if (!isCarRacingSoundPlaying) { stopTrafficNoise(); playCarRacingSound(0.3); }
+            setCarRacingSpeed(speed);
+        } else if (speed > 0.1 && speed <= 5) {
+            if (isCarRacingSoundPlaying) stopCarRacingSound();
+            if (!isTrafficNoisePlaying) playTrafficNoise(0.5); 
+            setTrafficVolume(0.5, 0.5);
+        } else if (speed < 0.1) {
+            stopCarRacingSound();
+            if (isTrafficNoisePlaying) setTrafficVolume(0.8, 1.0);
+        }
+        
+        // Gate Logic
+        const currentCarPosition = CAR_JOURNEY_TOTAL_DISTANCE - remainingCarDistance;
+        const nextGateLocation = GATE_LOCATIONS[gatesPassed];
+        
+        if (gatesPassed < GATE_LOCATIONS.length) {
+            if (currentCarPosition >= nextGateLocation - 0.5 && !isAwaitingBrakeInput) {
+                isAwaitingBrakeInput = true;
+                document.getElementById('displayCarStatus').innerText = `🚨 Approaching Gate ${gatesPassed + 1}. BRAKE NOW! (20s)`;
+                const warningMsg = currentLang === 'te' ? `జాగ్రత్త! గేట్ ${gatesPassed + 1} సమీపిస్తోంది. కారును ఆపడానికి 20 సెకన్లలోపు ఒకసారి బ్రేక్ బటన్ నొక్కండి.` : `Warning! Approaching Gate ${gatesPassed + 1}.`;
+                speak(warningMsg, currentLang);
+                
+                crashTimeout = setTimeout(() => {
+                    if (isAwaitingBrakeInput) {
+                        stopAllSounds(); clearInterval(gameTimer); playSound('carCrashSound', false, 1.0);
+                        document.getElementById('displayCarStatus').innerText = "💥 CRASH! Failed to brake.";
+                        speak(currentLang === 'te' ? "కారు క్రాష్ అయింది." : "Car crashed.", currentLang);
+                        setTimeout(() => location.reload(), 4000);
+                    }
+                }, 20000);
+            } 
+        } 
+        if (remainingCarDistance <= 0) { endCarJourney(); return; }
+        updateCarDisplay();
+    }
+
+    function setThrottle(change) {
+        if (!isGameRunning || isAwaitingBrakeInput) return;
+        playSound('clickUISound', false, 0.5); 
+        throttleNotch = Math.min(MAX_NOTCH, Math.max(0, throttleNotch + change));
+        if (throttleNotch > 0 && isTrafficNoisePlaying) setTrafficVolume(0.1, 1.0); 
+    }
+
+    function setBrake(change) {
+        playSound('clickUISound', false, 0.5); 
+        if (isAwaitingBrakeInput && change > 0) {
+            isAwaitingBrakeInput = false;
+            startDecelerationSequence();
+            return;
+        }
+        brakeNotch = Math.min(MAX_NOTCH, Math.max(0, brakeNotch + change));
+        if (brakeNotch > 0) playBrakeSound(); 
+    }
+    
+    function handleGateEncounterSuccess() {
+        stopCarRacingSound(); stopCarRunningSound(); stopTrafficNoise(); clearInterval(trafficTimer);
+        const gateNum = gatesPassed + 1;
+        const msg = currentLang === 'te' ? `కారు గేట్ ${gateNum} వద్ద ఆగింది.` : `Car stopped at Gate ${gateNum}.`;
+        document.getElementById('displayCarStatus').innerText = msg;
+        speak(msg, currentLang);
+        
+        playSound('railwayGateClose', false, 1.0);
+        setTimeout(() => {
+            playTrafficNoise(0.5); 
+            setTimeout(() => {
+                stopTrafficNoise(); 
+                setTimeout(() => {
+                    playSirenSound(); 
+                    setTimeout(() => {
+                        stopSirenSound(); 
+                        start3DTrainSound(40); 
+                        setTimeout(() => {
+                            playSirenSound(); 
+                            setTimeout(() => {
+                                stopSirenSound();
+                                playSound('railwayGateOpen', false, 1.0); 
+                                continueCarJourneySetup();
+                            }, 10000); 
+                        }, 40000); 
+                    }, 10000); 
+                }, 500); 
+            }, 10000); 
+        }, 2000); 
+    }
+
+    function continueCarJourneySetup() {
+        gatesPassed++; throttleNotch = 0; brakeNotch = 0;
+        document.getElementById('displayCarStatus').innerText = "Gate Open. Ready.";
+        document.getElementById('btnContinueCar').classList.remove('hidden');
+    }
+    
+    function continueCarJourney() {
+        if (gatesPassed >= GATE_LOCATIONS.length) { endCarJourney(); return; }
+        document.getElementById('btnContinueCar').classList.add('hidden');
+        isGameRunning = true;
+        gameTimer = setInterval(carJourneyLoop, PHYSICS_TICK * 1000); 
+    }
+    
+    function startCarJourney() {
+        if (!isAudioLoaded) return;
+        document.getElementById('initialScreen').classList.add('hidden');
+        document.getElementById('carJourneyScreen').classList.remove('hidden');
+        isGameRunning = true;
+        carRunningNode = playSound('carStartupAndRunningSound', false, 1.0); 
+        trafficTimer = setTimeout(() => { if (isGameRunning && throttleNotch === 0) playTrafficNoise(0.5); }, 4000); 
+        gameTimer = setInterval(carJourneyLoop, PHYSICS_TICK * 1000); 
+    }
+
+    function endCarJourney() {
+        clearInterval(gameTimer); stopAllSounds(); 
+        speak(currentLang === 'te' ? "అభినందనలు! మీరు స్టేషన్ చేరుకున్నారు." : "Congratulations! You reached the Station.", currentLang);
+        playStationAmbience(0.6); 
+        document.getElementById('carJourneyScreen').classList.add('hidden');
+        document.getElementById('trainMenuScreen').classList.remove('hidden');
+    }
+
+    // -------------------------------------------------------------
+    // --- UPDATED TRAIN LOGIC ---
+    // -------------------------------------------------------------
+
+    function prepareTrainJourney() {
+        const selectedRoute = document.getElementById('routeSelect').value;
+        if (!selectedRoute) return;
+        
+        stopStationAmbience();
+        document.getElementById('trainMenuScreen').classList.add('hidden');
+        document.getElementById('trainDrivingScreen').classList.remove('hidden');
+        
+        // Reset Train State
+        trainSpeed = 0; trainTargetSpeed = 0; trainDistanceCovered = 0;
+        trainStationIdx = 0; trainNotch = 0; foodCheckDistance = 0;
+        isTrainEngineOn = false; isTrainReadyToMove = false; isTrainBraking = false;
+        
+        // Setup initial food check distance (10km before Nalgonda)
+        foodCheckDistance = TRAIN_STATIONS[1].dist - FOOD_DELIVERY_DISTANCE;
+        
+        updateTrainUI();
+        speak(INSTRUCTIONS[currentLang].train_welcome);
+    }
+    
+    function toggleTrainEngine() {
+        if (!isTrainEngineOn) {
+            isTrainEngineOn = true;
+            const data = INSTRUCTIONS[currentLang];
+            document.getElementById('trainStatusMsg').textContent = "Engine Ignition...";
+            document.getElementById('btnTrainEngine').disabled = true;
+            document.getElementById('btnTrainEngine').textContent = "⚠️ Engine Starting...";
+            
+            const duration = audioBuffers['trainEngineStart'] ? audioBuffers['trainEngineStart'].duration : 10;
+            
+            const startNode = playSound('trainEngineStart', false, 1.0); 
+            speak(data.train_start);
+            
+            setTimeout(() => {
+                document.getElementById('trainStatusMsg').textContent = "Engine Idle. Ready.";
+                document.getElementById('btnTrainEngine').textContent = "✅ Engine Running";
+                
+                document.getElementById('btnNotchUp').disabled = false;
+                document.getElementById('btnNotchDown').disabled = false;
+                document.getElementById('btnTrainBrake').disabled = false;
+                document.getElementById('btnTrainHorn').disabled = false;
+                
+                playStationAmbience(0.6);
+                isTrainReadyToMove = true;
+                
+                speak(data.train_ready);
+                trainTimer = setInterval(trainPhysicsLoop, PHYSICS_TICK * 1000);
+                
+            }, duration * 1000); 
+        }
+    }
+    
+    function setTrainThrottle(change) {
+        if (!isTrainReadyToMove) return;
+        playSound('clickUISound', false, 0.5);
+        
+        trainNotch += change;
+        if (trainNotch < 0) trainNotch = 0;
+        if (trainNotch > MAX_TRAIN_NOTCH) trainNotch = MAX_TRAIN_NOTCH;
+        
+        if (trainNotch === 1 && change > 0) {
+            stopStationAmbience();
+            if (!trainRunningNode) {
+                trainRunningNode = playSound('trainstartupandrunningsound', true, 0.5);
+            }
+        }
+        
+        if (trainNotch === 0) {
+            if (trainRunningNode) { trainRunningNode.stop(); trainRunningNode = null; }
+            if (trainSpeed < 5) playStationAmbience(0.6); 
+        }
+        
+        // Target speed based on notch (approx 150 kmph per notch for 8 notches * 150 = 1200 kmph)
+        trainTargetSpeed = trainNotch * (MAX_TRAIN_SPEED / MAX_TRAIN_NOTCH); 
+        
+        if (trainRunningNode) {
+            // Pitch increases with notch and speed
+            trainRunningNode.playbackRate.value = 0.5 + (trainNotch * 0.15) + (trainSpeed / MAX_TRAIN_SPEED) * 0.5;
+        }
+        updateTrainUI();
+    }
+    
+    function applyTrainBrake() {
+        if (trainSpeed > 0) {
+            isTrainBraking = true;
+            trainNotch = 0;
+            trainTargetSpeed = 0;
+            if (trainRunningNode) { trainRunningNode.stop(); trainRunningNode = null; }
+            playSound('trainBrakeSound');
+            document.getElementById('trainStatusMsg').innerText = "Braking Applied!";
+            updateTrainUI();
+        }
+    }
+
+    function trainPhysicsLoop() {
+        if (!isTrainEngineOn) return;
+
+        // Speed Logic
+        if (trainSpeed < trainTargetSpeed) {
+            // MODIFICATION 2B: Faster ramp-up for speed
+            trainSpeed += (trainTargetSpeed - trainSpeed) / 4; 
+        } else if (trainSpeed > trainTargetSpeed) {
+            trainSpeed -= 0.5; // Coasting friction
+        }
+        
+        if (isTrainBraking) {
+            trainSpeed -= 3; // Strong braking
+        }
+        
+        trainSpeed = Math.max(0, Math.min(MAX_TRAIN_SPEED, trainSpeed)); // Apply Max Speed Limit
+        
+        // Distance Logic
+        trainDistanceCovered += (trainSpeed / 3600) * PHYSICS_TICK; 
+        
+        // Update Running Sound Pitch
+        if (trainRunningNode && trainSpeed > 0) {
+            trainRunningNode.playbackRate.value = 0.5 + (trainNotch * 0.15) + (trainSpeed / MAX_TRAIN_SPEED) * 0.5;
+        }
+        
+        // New Food Logic Check
+        checkFoodDelivery();
+
+        updateTrainUI();
+        checkTrainStation();
+    }
+    
+    function checkFoodDelivery() {
+        // Only check if food is NOT currently available and we are NOT at the final station
+        let nextStn = TRAIN_STATIONS[trainStationIdx + 1];
+        if (foodAvailable || !nextStn) return;
+
+        // Food Delivery Distance: 10km before next station
+        const distToNext = nextStn.dist - trainDistanceCovered;
+
+        if (distToNext <= FOOD_DELIVERY_DISTANCE && distToNext > 0) {
+            if (distToNext <= FOOD_DELIVERY_DISTANCE / 2 && !foodAvailable) { 
+                // Surprise food delivery!
+                foodAvailable = true;
+                
+                // 1. Play Surprise Sound
+                playSound('surpriseFoodSound', false, 1.0); 
+                
+                // 2. Speak message
+                const msg = INSTRUCTIONS[currentLang].food_surprise;
+                speak(msg);
+                
+                // 3. Show Food Panel
+                document.getElementById('foodDeliveryPanel').classList.remove('hidden');
+                document.getElementById('foodStatusMsg').textContent = INSTRUCTIONS[currentLang].food_surprise.split('.').pop().trim();
+                
+                // 4. Populate Food Buttons
+                populateFoodButtons();
+            }
+        }
+    }
+    
+    function populateFoodButtons() {
+        const grid = document.getElementById('foodItemsGrid');
+        grid.innerHTML = '';
+        FOOD_ITEMS.forEach(item => {
+            const button = document.createElement('button');
+            button.className = 'btn-food';
+            button.textContent = item.name;
+            button.onclick = () => selectFoodItem(item.id);
+            grid.appendChild(button);
+        });
+        document.getElementById('foodActionControls').classList.add('hidden');
+    }
+    
+    function selectFoodItem(itemId) {
+        selectedFoodItem = FOOD_ITEMS.find(item => item.id === itemId);
+        
+        // Play Item Sound
+        playSound(selectedFoodItem.sound, false, 1.0);
+        
+        // Update Status and Controls
+        const itemTeName = selectedFoodItem.name; // Simplified: Use English name in status for now
+        const msg = INSTRUCTIONS[currentLang].food_select.replace('%s', itemTeName);
+        document.getElementById('foodStatusMsg').textContent = msg;
+        document.getElementById('btnEatFood').disabled = false;
+        document.getElementById('foodActionControls').classList.remove('hidden');
+
+        // Disable all food item buttons
+        document.querySelectorAll('#foodItemsGrid .btn-food').forEach(btn => btn.disabled = true);
+    }
+    
+    function eatSelectedFood() {
+        if (!selectedFoodItem) return;
+
+        // 1. Play Eating Sound(s)
+        if (selectedFoodItem.id === 'iceCream' || selectedFoodItem.id === 'drink') {
+            // Ice Cream and Drink: Only their respective eatSound (which is nyamNyamSound for Ice Cream and drinkSound for Drink)
+            playSound(selectedFoodItem.eatSound, false, 1.0);
+        } else {
+            // All other foods: Item-specific Eat Sound + Nyam Nyam Sound
+            playSound(selectedFoodItem.eatSound, false, 1.0);
+            playSound('nyamNyamSound', false, 1.0); 
+        }
+
+        // 2. Speak message
+        const msg = INSTRUCTIONS[currentLang].food_eating;
+        speak(msg);
+        
+        // 3. Cleanup Food Panel
+        foodAvailable = false;
+        selectedFoodItem = null;
+        document.getElementById('foodDeliveryPanel').classList.add('hidden');
+    }
+    
+    function inOffFood() {
+        // 1. Play "Oh No" Sound
+        playSound('ohNoSound', false, 1.0);
+
+        // 2. Speak message
+        const msg = INSTRUCTIONS[currentLang].food_inoff;
+        speak(msg);
+        
+        // 3. Cleanup Food Panel
+        foodAvailable = false;
+        selectedFoodItem = null;
+        document.getElementById('foodDeliveryPanel').classList.add('hidden');
+    }
+    
+    function checkTrainStation() {
+        let nextStn = TRAIN_STATIONS[trainStationIdx + 1];
+        if (!nextStn) return;
+        
+        let distToNext = nextStn.dist - trainDistanceCovered;
+        const data = INSTRUCTIONS[currentLang];
+        
+        if (distToNext <= 5 && distToNext > 0 && !isTrainBraking) {
+            if (document.getElementById('trainStatusMsg').innerText !== "BRAKE NOW!") {
+                document.getElementById('trainStatusMsg').innerText = "BRAKE NOW!";
+                document.getElementById('trainStatusMsg').style.color = "red";
+                speak(data.train_approach);
+            }
+        }
+        if (distToNext <= 0 && trainSpeed <= 1) { // Stop condition adjusted for physics
+            handleTrainArrival();
+        }
+    }
+    
+    function handleTrainArrival() {
+        clearInterval(trainTimer);
+        isTrainBraking = false;
+        if (trainRunningNode) { trainRunningNode.stop(); trainRunningNode = null; }
+        
+        trainStationIdx++;
+        updateTrainUI();
+        const data = INSTRUCTIONS[currentLang];
+        
+        playStationAmbience(0.6);
+        speak(data.train_stop);
+        document.getElementById('trainStatusMsg').innerText = "Stopped at Station.";
+        document.getElementById('trainStatusMsg').style.color = "#2ecc71";
+        
+        if (trainStationIdx >= TRAIN_STATIONS.length - 1) {
+            setTimeout(() => {
+                document.getElementById('trainDrivingScreen').classList.add('hidden');
+                document.getElementById('victoryScreen').classList.remove('hidden');
+                speak(data.victory);
+                stopAllSounds();
+            }, 4000);
+        } else {
+            // Set up next food check distance (10km before the next station)
+            foodCheckDistance = TRAIN_STATIONS[trainStationIdx + 1].dist - FOOD_DELIVERY_DISTANCE;
+            
+            setTimeout(() => {
+                stopStationAmbience();
+                speak(data.train_go);
+                document.getElementById('trainStatusMsg').innerText = "Signal Green. Depart.";
+                // Resume loop
+                trainTimer = setInterval(trainPhysicsLoop, PHYSICS_TICK * 1000);
+            }, 5000);
+        }
+    }
+    
+    // MODIFICATION 1B: Update UI to show Distance Left
+    function updateTrainUI() {
+        document.getElementById('trainSpeedDisplay').innerText = Math.round(trainSpeed);
+        document.getElementById('trainNotchDisplay').innerText = trainNotch;
+        
+        let next = TRAIN_STATIONS[trainStationIdx + 1];
+        // Calculate the distance remaining to the next station
+        let distanceLeft = next ? next.dist - trainDistanceCovered : 0; 
+
+        // Update the new Distance Left display
+        document.getElementById('trainDistanceLeft').innerText = Math.max(0, distanceLeft).toFixed(1);
+
+        // Update the Distance Covered display
+        document.getElementById('trainDistDisplay').innerText = Math.round(trainDistanceCovered);
+        
+        let nextStnName = next ? next.name : (currentLang === 'te' ? "గమ్యం" : "Destination");
+        document.getElementById('trainNextStation').innerText = nextStnName;
+    }
+    
+    function startTrainHorn() {
+        if (!isTrainHornPlaying && isTrainEngineOn) {
+            isTrainHornPlaying = true;
+            trainHornNode = playSound('trainHorn', true); 
+        }
+    }
+    function stopTrainHorn() {
+        if (trainHornNode) { trainHornNode.stop(); trainHornNode = null; }
+        isTrainHornPlaying = false;
+    }
+    
+    function updateCarDisplay() {
+        document.getElementById('displaySpeed').innerText = Math.round(speed);
+        document.getElementById('displayDistance').innerText = remainingCarDistance.toFixed(1);
+        document.getElementById('displayThrottle').innerText = throttleNotch;
+        document.getElementById('displayBrake').innerText = brakeNotch;
+        
+        const nextGateLocation = GATE_LOCATIONS[gatesPassed];
+        let nextGateText = nextGateLocation ? `Gate ${gatesPassed + 1} at ${nextGateLocation.toFixed(1)} km` : "Destination";
+        document.getElementById('displayNextGate').innerText = nextGateText;
+    }
+    
+    function toggleSoundChecks(forceClose = false) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const initialScreen = document.getElementById('initialScreen');
+        const checkSection = document.getElementById('soundCheckSection');
+        playSound('clickUISound', false, 0.5); 
+        if (checkSection.classList.contains('hidden') && !forceClose) {
+            initialScreen.classList.add('hidden'); checkSection.classList.remove('hidden');
+        } else {
+            checkSection.classList.add('hidden'); initialScreen.classList.remove('hidden'); stopAllSounds();
+        }
+    }
+    
+    function honkHorn() { if (audioCtx.state === 'suspended') audioCtx.resume(); playSound('horn', false, 1.0); }
+
+    // --- INITIAL SETUP (Sequential Loading) ---
+    async function loadAudioFiles() {
+        const loadingStatus = document.getElementById('loadingStatus');
+        const progressBar = document.getElementById('progressBar');
+        const urlsToLoad = Object.keys(SFX_URLS);
+        let loadedCount = 0;
+        
+        for (const key of urlsToLoad) {
+            try {
+                const response = await fetch(SFX_URLS[key]);
+                const arrayBuffer = await response.arrayBuffer();
+                audioBuffers[key] = await audioCtx.decodeAudioData(arrayBuffer);
+                loadedCount++;
+                const percent = Math.round((loadedCount / urlsToLoad.length) * 100);
+                progressBar.style.width = `${percent}%`;
+                progressBar.textContent = `${percent}%`;
+                
+                if (currentLang) {
+                    loadingStatus.textContent = `${INSTRUCTIONS[currentLang].wait_message} (${percent}%)`;
+                    if (percent < 100 && TTS_STEPS.includes(percent) && percent > lastSpokenPercent) {
+                        speak(`${percent} శాతం లోడింగ్ పూర్తయింది.`, currentLang);
+                        lastSpokenPercent = percent;
+                    }
+                }
+                await new Promise(r => setTimeout(r, 10));
+            } catch (error) { console.error(`Error loading ${key}:`, error); loadedCount++; }
+        }
+        isAudioLoaded = true;
+        if (currentLang) {
+            loadingStatus.textContent = INSTRUCTIONS[currentLang].loaded_message;
+            loadInstructions(); 
+        }
+    }
+
+    function init() {
+        const routeSelect = document.getElementById('routeSelect');
+        ['Hyderabad-Vijayawada', 'Chennai-Bangalore'].forEach(key => {
+            let option = document.createElement('option'); option.value = key; option.textContent = key;
+            routeSelect.appendChild(option);
+        });
+        document.getElementById('btnStartJourney').disabled = true;
+        initAudioContext(); loadAudioFiles(); 
+    }
+    
+    function initAudioContext() {
+        if (audioCtx.state === 'suspended') {
+            const resumeContext = () => { audioCtx.resume(); };
+            document.body.addEventListener('touchstart', resumeContext);
+            document.body.addEventListener('click', resumeContext);
+        }
+    }
+    window.onload = init;
+</script>
+</body>
+</html>
